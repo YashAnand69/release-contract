@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Verify what a Flagsmith rollout actually serves before and after an approved correction.">
+    <title>Release Contract · Rollout verification</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./app.mjs"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to workspace</a>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <div class="brand" aria-label="Release Contract"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Release<span class="brand-accent">Contract</span></div>
+        <div class="header-actions">
+          <span class="provider"><span class="provider-symbol" aria-hidden="true">◈</span> Flagsmith</span>
+          <span class="mode" id="mode"><i></i><span>Connecting</span></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="shell" id="main">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="hero-line"></span> Rollout verification</div>
+          <h1 id="page-title">Verify who actually<br class="hero-break"> <em>gets the feature.</em></h1>
+          <p>Turn a release brief into checks for specific people. See what Flagsmith serves, then review any correction before it runs.</p>
+        </div>
+        <div class="run-info" aria-label="Run configuration">
+          <div class="run-info-head"><span class="terminal-mark" aria-hidden="true">›_</span> Run configuration</div>
+          <dl>
+            <div><dt>Environment</dt><dd id="environment">Loading…</dd></div>
+            <div><dt>Feature flag</dt><dd id="feature">Loading…</dd></div>
+            <div><dt>Intent engine</dt><dd id="engine">Loading…</dd></div>
+          </dl>
+          <div class="run-info-note" id="mode-note">Checking the evaluation source.</div>
+        </div>
+      </section>
+
+      <ol class="workflow" aria-label="Release workflow">
+        <li aria-current="step"><span>01</span><a href="#intent-panel">Define intent</a></li>
+        <li><span>02</span><a href="#evaluation-panel">Check identities</a></li>
+        <li><span>03</span><a href="#review-panel">Review correction</a></li>
+      </ol>
+
+      <div class="workspace">
+        <section class="panel intent-panel" id="intent-panel" aria-labelledby="intent-heading">
+          <div class="panel-header">
+            <div class="panel-icon" aria-hidden="true">◎</div>
+            <div><h2 id="intent-heading">Release intent</h2><p>Describe who should see the change.</p></div>
+          </div>
+          <form id="intent-form">
+            <label for="intent">Rollout brief</label>
+            <textarea id="intent" name="intent" rows="4" required maxlength="800" spellcheck="true">Give the new checkout to both QA testers. Leave the regular customer on classic checkout.</textarea>
+            <div class="intent-actions">
+              <div class="draft-options">
+                <button type="button" class="ghost" id="sample-button">Use sample brief</button>
+                <button type="button" class="ghost" id="manual-button" disabled>Edit checks manually</button>
+              </div>
+              <button type="submit" class="button primary" id="contract-button" disabled>Generate checks</button>
+            </div>
+          </form>
+          <div class="contract" id="contract" hidden>
+            <div class="contract-heading"><h3>Expected outcomes</h3><span class="small-badge" id="source"></span></div>
+            <p id="checks-help">Review each expectation before running the checks.</p>
+            <fieldset id="checklist" aria-describedby="checks-help"><legend class="sr-only">Expected outcomes by identity</legend></fieldset>
+            <button type="button" class="button primary full" id="evaluate-button">Check identities</button>
+          </div>
+          <p id="intent-error" class="inline-message error" role="alert" hidden></p>
+        </section>
+
+        <section class="panel evaluation-panel" id="evaluation-panel" tabindex="-1" aria-labelledby="evaluation-heading">
+          <div class="panel-header">
+            <div class="panel-icon" aria-hidden="true">▤</div>
+            <div><h2 id="evaluation-heading">Identity checks</h2><p>Expected outcomes compared with what each identity receives.</p></div>
+            <span class="small-badge panel-status" id="evaluation-state">Awaiting checks</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only">Evaluation results by identity</caption>
+              <thead><tr><th scope="col">Test identity</th><th scope="col">Expected</th><th scope="col">Observed</th><th scope="col">Result</th></tr></thead>
+              <tbody id="results-body"><tr><td colspan="4" class="empty-table">Identity results will appear here.</td></tr></tbody>
+            </table>
+          </div>
+          <div id="evaluation-summary" class="result-summary" aria-live="polite">Generate checks from your intent to get started.</div>
+          <div class="checkout-preview" id="checkout-preview" hidden>
+            <div class="preview-control"><label for="preview-identity">Sample checkout</label><select id="preview-identity"></select></div>
+            <div class="checkout-card" id="checkout-card" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <section class="panel review-panel" id="review-panel" tabindex="-1" aria-labelledby="review-heading">
+          <div class="panel-header">
+            <div class="panel-icon" aria-hidden="true">⇄</div>
+            <div><h2 id="review-heading">Review correction</h2><p>Approve a specific change, then verify the outcome.</p></div>
+            <span class="small-badge panel-status" id="review-state">Awaiting checks</span>
+          </div>
+          <div class="review-content">
+            <p class="review-placeholder" id="review-placeholder">A proposed correction will appear here if a check finds a mismatch it can address.</p>
+            <div id="proposal" hidden>
+              <div class="proposal-title"><strong id="proposal-target"></strong><span id="proposal-context"></span></div>
+              <div class="diff" aria-label="Proposed flag change">
+                <div><span>Current</span><strong id="before"></strong></div>
+                <span class="diff-arrow" aria-hidden="true">→</span>
+                <div><span>Proposed</span><strong id="after"></strong></div>
+              </div>
+              <label class="approval"><input type="checkbox" id="approval"> <span id="approval-label">I reviewed this exact correction.</span></label>
+              <button type="button" class="button primary" id="apply-button" disabled>Apply and verify</button>
+            </div>
+            <p class="inline-message" id="apply-result" role="status" hidden></p>
+          </div>
+        </section>
+
+        <section class="panel receipt-panel" id="receipt-panel" aria-labelledby="receipt-heading" hidden>
+          <div class="panel-header">
+            <div class="panel-icon" aria-hidden="true">✓</div>
+            <div><h2 id="receipt-heading">Run receipt</h2><p>Keep a record of the checks and their outcome.</p></div>
+          </div>
+          <pre id="receipt-preview" tabindex="0"></pre>
+          <div class="receipt-actions"><button type="button" class="button secondary" id="copy-button">Copy receipt</button><button type="button" class="button secondary" id="download-button">Download receipt</button></div>
+        </section>
+      </div>
+
+      <footer class="footer">
+        <span>Results cover only the test identities in this run.</span>
+        <button type="button" class="ghost" id="reset-button" hidden>Reset rehearsal</button>
+      </footer>
+    </main>
+    <div class="sr-only" id="announcements" role="status" aria-live="polite" aria-atomic="true"></div>
+  </body>
+</html>

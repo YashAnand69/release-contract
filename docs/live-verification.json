@@ -1,0 +1,66 @@
+{
+  "id": "86cdf3a2-1d9d-4f20-914d-061c07b1c4b8",
+  "mode": "live",
+  "feature": "checkout_v2",
+  "environment": "Release Contract QA",
+  "checkedAt": "2026-11-28T12:03:04.747Z",
+  "change": {
+    "id": "86cdf3a2-1d9d-4f20-914d-061c07b1c4b8",
+    "identity": "rc-customer",
+    "label": "Regular customer",
+    "before": true,
+    "after": false
+  },
+  "before": [
+    {
+      "id": "rc-qa",
+      "label": "QA engineer",
+      "expected": true,
+      "actual": true,
+      "matches": true,
+      "reason": "TARGETING_MATCH; segment=identity_overrides"
+    },
+    {
+      "id": "rc-qa-backup",
+      "label": "Backup QA engineer",
+      "expected": true,
+      "actual": true,
+      "matches": true,
+      "reason": "TARGETING_MATCH; segment=identity_overrides"
+    },
+    {
+      "id": "rc-customer",
+      "label": "Regular customer",
+      "expected": false,
+      "actual": true,
+      "matches": false,
+      "reason": "TARGETING_MATCH; segment=identity_overrides"
+    }
+  ],
+  "after": [
+    {
+      "id": "rc-qa",
+      "label": "QA engineer",
+      "expected": true,
+      "actual": true,
+      "matches": true,
+      "reason": "TARGETING_MATCH; segment=identity_overrides"
+    },
+    {
+      "id": "rc-qa-backup",
+      "label": "Backup QA engineer",
+      "expected": true,
+      "actual": true,
+      "matches": true,
+      "reason": "TARGETING_MATCH; segment=identity_overrides"
+    },
+    {
+      "id": "rc-customer",
+      "label": "Regular customer",
+      "expected": false,
+      "actual": false,
+      "matches": true,
+      "reason": "TARGETING_MATCH; segment=identity_overrides"
+    }
+  ]
+}

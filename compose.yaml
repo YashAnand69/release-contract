@@ -1,0 +1,40 @@
+# Disposable local Flagsmith, with only its dashboard/API reachable from this machine.
+x-flagsmith: &flagsmith
+  image: docker.flagsmith.com/flagsmith/flagsmith:2.295.2
+  environment:
+    DATABASE_URL: postgresql://postgres:release-contract-local@db:5432/flagsmith
+    USE_POSTGRES_FOR_ANALYTICS: "true"
+    ENVIRONMENT: production
+    DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1"
+    FLAGSMITH_DOMAIN: localhost:4180
+    DJANGO_SECRET_KEY: release-contract-disposable-local-instance
+    TASK_RUN_METHOD: SYNCHRONOUSLY
+services:
+  db:
+    image: postgres:15.5-alpine
+    environment:
+      POSTGRES_PASSWORD: release-contract-local
+      POSTGRES_DB: flagsmith
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d flagsmith -U postgres"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  migrate:
+    <<: *flagsmith
+    command: ["migrate"]
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+  flagsmith:
+    <<: *flagsmith
+    command: ["serve"]
+    ports: ["127.0.0.1:4180:8000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+volumes:
+  db:

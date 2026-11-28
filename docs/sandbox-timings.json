@@ -1,0 +1,20 @@
+{
+  "measuredAt": "2026-11-28T12:04:45.238Z",
+  "flagsmith": "2.295.2",
+  "flagsmithCli": "2.0.0",
+  "scope": "Same local seeded fixture; machine elapsed time only; before and final evaluations, targeted read, reread, write and readback.",
+  "excluded": "Model drafting, human review and click time, command typing, initial authentication, and fixture resets.",
+  "comparison": "CLI commands run sequentially; Release Contract parallelizes the three per-phase SDK evaluations.",
+  "milliseconds": {
+    "cli": [
+      2518,
+      2368,
+      2392
+    ],
+    "releaseContract": [
+      1653,
+      1619,
+      1636
+    ]
+  }
+}
