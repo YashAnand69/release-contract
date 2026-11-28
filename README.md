@@ -16,7 +16,7 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Rehearsal mode uses local f
 
 > Give the new checkout to both QA testers. Leave the regular customer on classic checkout.
 
-Confirm the three expectations, then evaluate the audience. The rehearsal lets you practice the review and correction workflow without touching a Flagsmith account. A rehearsal result is simulated.
+Confirm the three expectations, then evaluate the audience. Save checks to reuse them in the same browser. A saved contract contains only expected outcomes. Each run fetches fresh results and needs a new approval for any correction. The rehearsal lets you practice the review and correction workflow without touching a Flagsmith account. A rehearsal result is simulated.
 
 ```sh
 npm test
@@ -66,6 +66,7 @@ The live path uses the [Flagsmith Management API](https://docs.flagsmith.com/int
 ## Verified on the local sandbox
 
 - The real Flagsmith 2.295.2 check observed two matches and one unexpected customer exposure. The approved write changed the existing customer override. A Management API readback and fresh SDK evaluations confirmed that both QA identities remained on and the customer was off. See the [verification receipt](docs/live-verification.json).
+- A fresh checkout was connected to the pinned Flagsmith Docker image and passed the seeded verification sequence. The first attempt hit a transport timeout on an independent read, and a rerun passed. The local preview also passed against the same Flagsmith source release running directly on this Mac.
 - A separate test changed the backup QA outcome after a proposal was reviewed. The tool rejected the stale approval and left the proposed customer target unchanged. To replay both paths on the disposable local fixture, run `node --env-file=.env.local scripts/verify-sandbox.mjs --disposable-only` while the app is running.
 - A local Gemma 4 E2B endpoint drafted the expected checks for two distinct synthetic briefs and returned no draft for an ambiguous brief. The results cover those three cases.
 

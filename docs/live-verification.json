@@ -1,11 +1,11 @@
 {
-  "id": "86cdf3a2-1d9d-4f20-914d-061c07b1c4b8",
+  "id": "11c2495f-4ea9-43d2-934f-72c00c3a76f1",
   "mode": "live",
   "feature": "checkout_v2",
   "environment": "Release Contract QA",
-  "checkedAt": "2026-11-28T12:03:04.747Z",
+  "checkedAt": "2026-11-28T12:09:20.860Z",
   "change": {
-    "id": "86cdf3a2-1d9d-4f20-914d-061c07b1c4b8",
+    "id": "11c2495f-4ea9-43d2-934f-72c00c3a76f1",
     "identity": "rc-customer",
     "label": "Regular customer",
     "before": true,
@@ -62,5 +62,9 @@
       "matches": true,
       "reason": "TARGETING_MATCH; segment=identity_overrides"
     }
-  ]
+  ],
+  "unidentifiedVisitor": {
+    "before": false,
+    "after": false
+  }
 }

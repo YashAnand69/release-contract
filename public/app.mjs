@@ -16,6 +16,9 @@ const elements = {
   source: byId('source'),
   checklist: byId('checklist'),
   evaluate: byId('evaluate-button'),
+  saveChecks: byId('save-checks'),
+  loadChecks: byId('load-checks'),
+  defaultObservation: byId('default-observation'),
   evaluationState: byId('evaluation-state'),
   resultBody: byId('results-body'),
   summary: byId('evaluation-summary'),
@@ -46,6 +49,7 @@ const state = {
   checks: [],
   source: null,
   rows: null,
+  defaultEnabled: null,
   proposal: null,
   outcome: null,
   receipt: null,
@@ -76,6 +80,9 @@ function enableControls() {
   elements.intent.readOnly = state.busy;
   elements.evaluate.disabled = !ready || state.checks.length === 0;
   elements.checklist.disabled = state.busy;
+  elements.saveChecks.disabled = !ready || state.checks.length === 0;
+  elements.loadChecks.disabled = !ready;
+  elements.loadChecks.hidden = readSavedChecks() === null;
   elements.reset.disabled = !ready;
   elements.apply.disabled = !ready || !state.proposal || !elements.approval.checked;
   elements.approval.disabled = !ready;
@@ -127,7 +134,7 @@ function renderContract() {
   const legend = node('legend', 'Expected outcomes by identity', 'sr-only');
   elements.checklist.replaceChildren(legend);
   if (state.checks.length === 0) return;
-  elements.source.textContent = { model: 'Model draft', rules: 'Rules draft', manual: 'Manual checks' }[state.source];
+  elements.source.textContent = { model: 'Model draft', rules: 'Rules draft', manual: 'Manual checks', saved: 'Saved checks' }[state.source];
   for (const check of state.checks) {
     const label = node('label', undefined, 'check-row');
     label.append(node('span', check.label));
@@ -219,6 +226,10 @@ elements.previewIdentity.addEventListener('change', () => {
 function renderEvaluation() {
   renderRows();
   renderCheckout();
+  elements.defaultObservation.hidden = typeof state.defaultEnabled !== 'boolean';
+  if (!elements.defaultObservation.hidden) {
+    elements.defaultObservation.textContent = 'Unidentified visitor · New checkout ' + flagValue(state.defaultEnabled);
+  }
   elements.proposal.hidden = !state.proposal;
   elements.placeholder.hidden = Boolean(state.proposal) || Boolean(state.outcome);
   elements.approval.checked = false;
@@ -272,6 +283,7 @@ function renderEvaluation() {
 
 function clearEvaluation() {
   state.rows = null;
+  state.defaultEnabled = null;
   state.proposal = null;
   state.outcome = null;
   state.receipt = null;
@@ -355,15 +367,58 @@ elements.manual.addEventListener('click', () => {
   announce('Manual checks loaded. Edit each expected outcome before evaluating.');
 });
 
+function savedChecksKey() {
+  const { mode, environment, feature } = state.config;
+  return 'release-contract/checks/' + JSON.stringify([mode, environment, feature]);
+}
+
+function readSavedChecks() {
+  if (!state.config) return null;
+  try {
+    const saved = JSON.parse(localStorage.getItem(savedChecksKey()));
+    if (!saved || !state.config.personas.every(({ id }) => typeof saved[id] === 'boolean')) return null;
+    return state.config.personas.map(persona => ({ ...persona, expected: saved[persona.id] }));
+  } catch {
+    return null;
+  }
+}
+
+elements.saveChecks.addEventListener('click', () => {
+  try {
+    const values = Object.fromEntries(state.checks.map(({ id, expected }) => [id, expected]));
+    localStorage.setItem(savedChecksKey(), JSON.stringify(values));
+    showError();
+    elements.saveChecks.textContent = 'Checks saved';
+    announce('Expected outcomes saved in this browser.');
+    enableControls();
+    setTimeout(() => { elements.saveChecks.textContent = 'Save checks'; }, 1600);
+  } catch {
+    showError('This browser could not save your checks.');
+  }
+});
+
+elements.loadChecks.addEventListener('click', () => {
+  const saved = readSavedChecks();
+  if (!saved) return;
+  clearEvaluation();
+  state.checks = saved;
+  state.source = 'saved';
+  renderContract();
+  renderEvaluation();
+  showStep(1);
+  announce('Saved expectations loaded. Run fresh checks before reviewing any correction.');
+});
+
 elements.evaluate.addEventListener('click', () => {
   void perform(elements.evaluate, 'Checking…', async () => {
     clearEvaluation();
     renderEvaluation();
     showEvaluationMessage('Checking the configured flag for each identity…');
-    const { rows, proposal } = await request('/api/evaluate', {
+    const { rows, proposal, defaultEnabled } = await request('/api/evaluate', {
       checks: state.checks.map(({ id, expected }) => ({ id, expected })),
     });
     state.rows = rows;
+    state.defaultEnabled = defaultEnabled;
     state.proposal = proposal;
     renderEvaluation();
     showStep(2, !proposal && rows.length > 0 && rows.every(({ matches }) => matches));
@@ -382,8 +437,9 @@ elements.apply.addEventListener('click', () => {
   if (!elements.approval.checked || !state.proposal) return;
   const proposalId = state.proposal.id;
   void perform(elements.apply, 'Applying…', async () => {
-    const { outcome, rows, message, receipt } = await request('/api/apply', { proposalId });
+    const { outcome, rows, message, receipt, defaultEnabled } = await request('/api/apply', { proposalId });
     state.rows = Array.isArray(rows) && rows.length > 0 ? rows : null;
+    state.defaultEnabled = defaultEnabled;
     state.outcome = { status: outcome, message };
     state.receipt = receipt ?? null;
     state.proposal = null;
@@ -391,6 +447,7 @@ elements.apply.addEventListener('click', () => {
     showStep(outcome === 'verified' ? 2 : 1, outcome === 'verified');
   }, (error) => {
     state.rows = null;
+    state.defaultEnabled = null;
     state.proposal = null;
     state.outcome = { status: 'unverified', message: `The server did not confirm the outcome. Re-run the identity checks before trying another change. ${error.message}` };
     renderEvaluation();

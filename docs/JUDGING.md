@@ -19,7 +19,7 @@ For timing, start each path from the same seeded mismatch and stop when the thre
 
 The [live receipt](live-verification.json) records the actual customer correction and all three outcomes before and after. Safari showed the same flow, including the disabled approval button, the approved change, the classic checkout for the customer, and the receipt. A separate live run exercised stale approval rejection.
 
-The [timing record](sandbox-timings.json) compares machine work on the same local fixture over three runs per path. With the contract expectations already set, the median was **1.64 seconds** through Release Contract and **2.39 seconds** through the deliberately sequential official CLI baseline. The app parallelizes identity reads. The comparison excludes model drafting, human review, typing, setup, and fixture resets. It gives no estimate of human time saved or production performance.
+The [timing record](sandbox-timings.json) compares machine work on the same local fixture over three runs per path. It was recorded before the audit added a separate evaluation for the unidentified visitor. With the contract expectations already set, the median was **1.64 seconds** through Release Contract and **2.39 seconds** through the deliberately sequential official CLI baseline. The app parallelizes identity reads. The comparison excludes model drafting, human review, typing, setup, and fixture resets. It gives no estimate of human time saved or production performance.
 
 ## What we learned from previous winners
 
@@ -38,7 +38,7 @@ Use this sequence after the live test has passed. If the live path is unavailabl
 
 | Time | On screen | Suggested narration |
 | --- | --- | --- |
-| 0:00–0:15 | Contract table with the customer mismatch highlighted | “The new checkout is meant for QA. This customer test identity is seeing it too. Release Contract checks the audience before we accept the rollout.” |
+| 0:00–0:15 | Unidentified visitor Off, customer unexpectedly On, two QA identities On | “New checkout is off for an unidentified visitor, yet this regular customer sees it. The team can verify exactly who gets a rollout before accepting it.” |
 | 0:15–0:35 | Enter the request and confirm the editable expectations | “The assistant drafts the expected result for each named test identity. I review that contract before running it.” |
 | 0:35–0:55 | Evaluate the contract and show the actual Flagsmith setting for the customer | “Flagsmith serves the new checkout to both QA identities and to this customer test identity. Here is the customer override in the real test environment.” |
 | 0:55–1:20 | Read the current and proposed value, then take the approval action | “This proposal changes only the customer's existing override in the sandbox. I can see exactly what the app will write before I approve it.” |

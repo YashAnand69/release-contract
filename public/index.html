@@ -65,6 +65,10 @@
             <div class="contract-heading"><h3>Expected outcomes</h3><span class="small-badge" id="source"></span></div>
             <p id="checks-help">Review each expectation before running the checks.</p>
             <fieldset id="checklist" aria-describedby="checks-help"><legend class="sr-only">Expected outcomes by identity</legend></fieldset>
+            <div class="saved-actions">
+              <button type="button" class="button secondary" id="save-checks">Save checks</button>
+              <button type="button" class="ghost" id="load-checks" hidden>Load saved checks</button>
+            </div>
             <button type="button" class="button primary full" id="evaluate-button">Check identities</button>
           </div>
           <p id="intent-error" class="inline-message error" role="alert" hidden></p>
@@ -76,6 +80,7 @@
             <div><h2 id="evaluation-heading">Identity checks</h2><p>Expected outcomes compared with what each identity receives.</p></div>
             <span class="small-badge panel-status" id="evaluation-state">Awaiting checks</span>
           </div>
+          <div class="default-observation" id="default-observation" hidden></div>
           <div class="table-wrap">
             <table>
               <caption class="sr-only">Evaluation results by identity</caption>

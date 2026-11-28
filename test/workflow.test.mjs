@@ -117,3 +117,15 @@ test('optional model drafting validates all identities and rejects invented ones
   const bad = makeIntentModel(config, mockResponse([{ id: 'production', expected: true }]));
   await assert.rejects(draftContract('QA only', bad), { status: 400 });
 });
+
+test('a changed environment default invalidates the reviewed repair', async () => {
+  let defaultEnabled = false;
+  const { workflow, adapter } = setup({ evaluateDefault: async () => defaultEnabled });
+  const initial = await workflow.evaluate(personas);
+  assert.equal(initial.defaultEnabled, false);
+  defaultEnabled = true;
+  const result = await workflow.apply(initial.proposal.id);
+  assert.equal(result.outcome, 'stale');
+  assert.equal(result.defaultEnabled, true);
+  assert.equal((await adapter.readOverride(customer)).enabled, true);
+});
