@@ -1,15 +1,16 @@
 {
-  "id": "11c2495f-4ea9-43d2-934f-72c00c3a76f1",
+  "id": "945384ac-59e7-4232-88bd-7f0e871b775a",
   "mode": "live",
   "feature": "checkout_v2",
   "environment": "Release Contract QA",
-  "checkedAt": "2026-11-28T12:09:20.860Z",
+  "checkedAt": "2026-11-29T04:02:23.997Z",
   "change": {
-    "id": "11c2495f-4ea9-43d2-934f-72c00c3a76f1",
+    "id": "945384ac-59e7-4232-88bd-7f0e871b775a",
     "identity": "rc-customer",
     "label": "Regular customer",
     "before": true,
-    "after": false
+    "after": false,
+    "expiresAt": "2026-11-29T04:06:48.713Z"
   },
   "before": [
     {

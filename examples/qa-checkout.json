@@ -1,0 +1,8 @@
+{
+  "feature": "checkout_v2",
+  "checks": [
+    { "id": "rc-qa", "expected": true },
+    { "id": "rc-qa-backup", "expected": true },
+    { "id": "rc-customer", "expected": false }
+  ]
+}

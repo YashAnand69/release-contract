@@ -5,8 +5,12 @@ import { pathToFileURL } from 'node:url';
 import { draftContract, makeIntentModel, InputError, personas } from './lib/contract.mjs';
 import { makeRehearsalAdapter } from './lib/rehearsal.mjs';
 import { makeWorkflow } from './lib/workflow.mjs';
+import { evidencePage } from './lib/evidence-page.mjs';
 
 const assets = new Map([
+  ['/favicon.png', ['favicon.png', 'image/png']],
+  ['/rollout-model.mjs', ['rollout-model.mjs', 'text/javascript; charset=utf-8']],
+  ['/evidence.css', ['evidence.css', 'text/css; charset=utf-8']],
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
   ['/app.mjs', ['app.mjs', 'text/javascript; charset=utf-8']],
@@ -53,6 +57,13 @@ export function createApp({ adapter, mode = 'rehearsal', feature = 'checkout_v2'
       }
 
       const path = new URL(request.url, 'http://' + host).pathname;
+      if (request.method === 'GET' && (path === '/evidence' || path === '/evidence/receipt.json')) {
+        const raw = await readFile(new URL('./docs/live-verification.json', import.meta.url), 'utf8');
+        const html = path === '/evidence';
+        response.writeHead(200, { 'content-type': html ? 'text/html; charset=utf-8' : 'application/json; charset=utf-8' });
+        response.end(html ? evidencePage(JSON.parse(raw)) : raw);
+        return;
+      }
       if (request.method === 'GET' && assets.has(path)) {
         const [name, mime] = assets.get(path);
         const bytes = await readFile(new URL('./public/' + name, import.meta.url));

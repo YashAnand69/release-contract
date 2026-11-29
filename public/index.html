@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Verify what a Flagsmith rollout actually serves before and after an approved correction.">
     <title>Release Contract · Rollout verification</title>
+    <link rel="icon" href="/favicon.png" type="image/png">
     <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./rollout-model.mjs"></script>
+    <link rel="stylesheet" href="./evidence.css">
     <script type="module" src="./app.mjs"></script>
   </head>
   <body>
@@ -26,15 +29,33 @@
           <div class="eyebrow"><span class="hero-line"></span> Rollout verification</div>
           <h1 id="page-title">Verify who actually<br class="hero-break"> <em>gets the feature.</em></h1>
           <p>Turn a release brief into checks for specific people. See what Flagsmith serves, then review any correction before it runs.</p>
+          <div class="hero-links">
+            <a class="workspace-link" href="#intent-panel">Open workspace <span aria-hidden="true">↓</span></a>
+            <a class="evidence-link" href="/evidence">View a recorded live run <span aria-hidden="true">↗</span></a>
+          </div>
         </div>
-        <div class="run-info" aria-label="Run configuration">
-          <div class="run-info-head"><span class="terminal-mark" aria-hidden="true">›_</span> Run configuration</div>
+        <div class="instrument">
+          <figure class="switchboard" aria-labelledby="switchboard-title">
+            <figcaption class="switchboard-title"><strong id="switchboard-title">Checkout switchboard</strong><span id="switchboard-source">Awaiting checks</span></figcaption>
+            <div class="model-frame" aria-hidden="true">
+              <div class="model-fallback"><i></i><i></i><i></i></div>
+              <canvas id="switchboard-model"></canvas>
+            </div>
+            <ul class="meter-readings" aria-label="Observed checkout by test identity">
+              <li data-identity="rc-qa"><span>QA</span><b>Pending</b></li>
+              <li data-identity="rc-qa-backup"><span>Backup QA</span><b>Pending</b></li>
+              <li data-identity="rc-customer"><span>Customer</span><b>Pending</b></li>
+            </ul>
+          </figure>
+          <details class="run-info">
+          <summary class="run-info-head">Run configuration</summary>
           <dl>
             <div><dt>Environment</dt><dd id="environment">Loading…</dd></div>
             <div><dt>Feature flag</dt><dd id="feature">Loading…</dd></div>
             <div><dt>Intent engine</dt><dd id="engine">Loading…</dd></div>
           </dl>
           <div class="run-info-note" id="mode-note">Checking the evaluation source.</div>
+          </details>
         </div>
       </section>
 
@@ -62,13 +83,13 @@
               <button type="submit" class="button primary" id="contract-button" disabled>Generate checks</button>
             </div>
           </form>
-          <div class="contract" id="contract" hidden>
+          <div class="contract" id="contract" tabindex="-1" hidden>
             <div class="contract-heading"><h3>Expected outcomes</h3><span class="small-badge" id="source"></span></div>
             <p id="checks-help">Review each expectation before running the checks.</p>
             <fieldset id="checklist" aria-describedby="checks-help"><legend class="sr-only">Expected outcomes by identity</legend></fieldset>
             <div class="saved-actions">
               <button type="button" class="button secondary" id="save-checks">Save checks</button>
-              <button type="button" class="ghost" id="load-checks" hidden>Load saved checks</button>
+              <button type="button" class="ghost" id="export-checks">Export checks for CI</button>
             </div>
             <button type="button" class="button primary full" id="evaluate-button">Check identities</button>
           </div>
@@ -111,19 +132,22 @@
                 <span class="diff-arrow" aria-hidden="true">→</span>
                 <div><span>Proposed</span><strong id="after"></strong></div>
               </div>
+              <p id="proposal-window"></p>
               <label class="approval"><input type="checkbox" id="approval"> <span id="approval-label">I reviewed this exact correction.</span></label>
               <button type="button" class="button primary" id="apply-button" disabled>Apply and verify</button>
             </div>
             <p class="inline-message" id="apply-result" role="status" hidden></p>
+            <button type="button" id="review-recheck" class="button secondary" hidden>Run fresh checks</button>
           </div>
         </section>
 
-        <section class="panel receipt-panel" id="receipt-panel" aria-labelledby="receipt-heading" hidden>
+        <section class="panel receipt-panel" id="receipt-panel" tabindex="-1" aria-labelledby="receipt-heading" hidden>
           <div class="panel-header">
             <div class="panel-icon" aria-hidden="true">✓</div>
             <div><h2 id="receipt-heading">Run receipt</h2><p>Keep a record of the checks and their outcome.</p></div>
           </div>
-          <pre id="receipt-preview" tabindex="0"></pre>
+          <div id="receipt-overview" class="receipt-overview"></div>
+          <details id="receipt-details"><summary>Inspect original JSON</summary><pre id="receipt-preview" tabindex="0"></pre></details>
           <div class="receipt-actions"><button type="button" class="button secondary" id="copy-button">Copy receipt</button><button type="button" class="button secondary" id="download-button">Download receipt</button></div>
         </section>
       </div>

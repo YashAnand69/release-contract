@@ -17,6 +17,7 @@ const elements = {
   checklist: byId('checklist'),
   evaluate: byId('evaluate-button'),
   saveChecks: byId('save-checks'),
+  exportChecks: byId('export-checks'),
   loadChecks: byId('load-checks'),
   defaultObservation: byId('default-observation'),
   evaluationState: byId('evaluation-state'),
@@ -37,6 +38,9 @@ const elements = {
   apply: byId('apply-button'),
   result: byId('apply-result'),
   receipt: byId('receipt-panel'),
+  overview: byId('receipt-overview'),
+  recheck: byId('review-recheck'),
+  window: byId('proposal-window'),
   receiptPreview: byId('receipt-preview'),
   copy: byId('copy-button'),
   download: byId('download-button'),
@@ -52,6 +56,7 @@ const state = {
   defaultEnabled: null,
   proposal: null,
   outcome: null,
+  advice: null,
   receipt: null,
   busy: false,
   previewIdentity: 'rc-customer',
@@ -81,11 +86,14 @@ function enableControls() {
   elements.evaluate.disabled = !ready || state.checks.length === 0;
   elements.checklist.disabled = state.busy;
   elements.saveChecks.disabled = !ready || state.checks.length === 0;
+  elements.exportChecks.disabled = elements.saveChecks.disabled;
   elements.loadChecks.disabled = !ready;
   elements.loadChecks.hidden = readSavedChecks() === null;
   elements.reset.disabled = !ready;
-  elements.apply.disabled = !ready || !state.proposal || !elements.approval.checked;
-  elements.approval.disabled = !ready;
+  const expired = state.proposal && Date.parse(state.proposal.expiresAt) <= Date.now();
+  elements.apply.disabled = !ready || !state.proposal || expired || !elements.approval.checked;
+  elements.approval.disabled = !ready || !state.proposal || expired;
+  elements.recheck.disabled = !ready;
 }
 
 function announce(message) {
@@ -172,6 +180,7 @@ function renderRows() {
   }
   for (const row of rows) {
     const tr = node('tr');
+    if (state.rows && typeof row.actual === 'boolean') tr.dataset.match = String(row.matches);
     const header = node('th', row.label);
     header.scope = 'row';
     header.append(node('span', row.id));
@@ -220,13 +229,61 @@ function renderCheckout() {
 elements.previewIdentity.addEventListener('change', () => {
   state.previewIdentity = elements.previewIdentity.value;
   renderCheckout();
+  publishObservations();
   elements.previewIdentity.focus();
 });
 
+function publishObservations() {
+  document.dispatchEvent(new CustomEvent('rollout-state', { detail: {
+    rows: state.rows, defaultEnabled: state.defaultEnabled, outcome: state.outcome,
+    mode: state.config?.mode, previewIdentity: state.previewIdentity,
+  } }));
+}
+
+function focusSection(id) {
+  const el = byId(id);
+  el.focus({ preventScroll: true });
+  const bounds = el.getBoundingClientRect();
+  if (bounds.top < 0 || bounds.top > window.innerHeight * 0.65) el.scrollIntoView({ block: 'start' });
+}
+
+function renderReceipt(receipt) {
+  const correction = Boolean(receipt.change);
+  const caption = correction ? 'Checkout served before and after the approved correction' : 'Checkout served during this read-only check';
+  const table = node('table', undefined, 'receipt-table');
+  table.append(node('caption', caption, 'sr-only'));
+  const head = table.createTHead().insertRow();
+  const headings = correction ? ['Test identity', 'Expected', 'Before', 'After'] : ['Test identity', 'Expected', 'Observed'];
+  for (const heading of headings) {
+    const th = node('th', heading);
+    th.scope = 'col';
+    head.append(th);
+  }
+  const body = table.createTBody();
+  for (const row of receipt.after ?? receipt.rows) {
+    const tr = body.insertRow();
+    const heading = node('th', row.label);
+    heading.scope = 'row';
+    tr.append(heading, node('td', flagValue(row.expected)));
+    if (correction) tr.append(node('td', flagValue(receipt.before.find(item => item.id === row.id)?.actual)));
+    tr.append(node('td', flagValue(row.actual)));
+  }
+  const mode = receipt.mode === 'live' ? 'Live Flagsmith' : 'Rehearsal';
+  const title = correction ? 'Verified correction' : 'Read-only check';
+  const visitor = correction
+    ? flagValue(receipt.unidentifiedVisitor.before) + ' → ' + flagValue(receipt.unidentifiedVisitor.after)
+    : flagValue(receipt.defaultEnabled);
+  elements.overview.replaceChildren(node('p', title + ' · ' + mode + ' · ' + new Date(receipt.checkedAt).toLocaleString()), table,
+    node('p', 'Unidentified visitor · ' + visitor));
+  elements.receiptPreview.textContent = serializeReceipt(receipt);
+}
+
+let expiryTimer;
 function renderEvaluation() {
+  clearTimeout(expiryTimer);
   renderRows();
   renderCheckout();
-  elements.defaultObservation.hidden = typeof state.defaultEnabled !== 'boolean';
+  elements.defaultObservation.hidden = !state.rows;
   if (!elements.defaultObservation.hidden) {
     elements.defaultObservation.textContent = 'Unidentified visitor · New checkout ' + flagValue(state.defaultEnabled);
   }
@@ -235,14 +292,17 @@ function renderEvaluation() {
   elements.approval.checked = false;
   elements.result.hidden = !state.outcome;
   elements.receipt.hidden = !state.receipt;
-  if (state.receipt) elements.receiptPreview.textContent = serializeReceipt(state.receipt);
+  elements.recheck.hidden = !(state.advice || state.outcome && state.outcome.status !== 'verified');
+  if (state.receipt) renderReceipt(state.receipt);
+  publishObservations();
 
   if (state.rows) {
     const missing = state.rows.filter(({ actual }) => actual === undefined || actual === null).length;
     const matches = state.rows.filter(({ matches, actual }) => matches && actual !== undefined && actual !== null).length;
     const total = state.rows.length;
-    const tone = missing ? 'warn' : matches === total ? 'good' : 'bad';
-    badge(elements.evaluationState, missing ? 'Incomplete' : `${matches}/${total} matched`, tone);
+    const incomplete = missing > 0 || typeof state.defaultEnabled !== 'boolean';
+    const tone = incomplete ? 'warn' : matches === total ? 'good' : 'bad';
+    badge(elements.evaluationState, incomplete ? 'Incomplete' : `${matches}/${total} matched`, tone);
     showEvaluationMessage(`${matches} of ${total} identities matched.${missing ? ` ${missing} could not be verified.` : ''}`, tone);
   } else {
     badge(elements.evaluationState, 'Awaiting checks');
@@ -252,6 +312,19 @@ function renderEvaluation() {
   if (state.proposal) {
     const { identity, label, before, after } = state.proposal;
     badge(elements.reviewState, 'Approval needed', 'warn');
+    const until = Date.parse(state.proposal.expiresAt);
+    const expire = () => {
+      elements.approval.checked = false;
+      badge(elements.reviewState, 'Approval expired', 'warn');
+      elements.window.textContent = 'This approval has expired. Run fresh checks to review the current state.';
+      elements.recheck.hidden = false;
+      enableControls();
+    };
+    if (Number.isFinite(until)) {
+      elements.window.textContent = 'Approval expires at ' + new Date(until).toLocaleTimeString() + '.';
+      if (until <= Date.now()) expire();
+      else expiryTimer = setTimeout(expire, until - Date.now() + 1);
+    }
     elements.target.textContent = label || identity || 'Flag correction';
     elements.context.textContent = [identity, state.config?.feature, state.config?.environment].filter(Boolean).join(' · ') + ' · Existing identity override';
     elements.before.textContent = flagValue(before);
@@ -269,11 +342,11 @@ function renderEvaluation() {
     elements.result.className = `inline-message ${status[1]}`;
     elements.result.textContent = state.outcome.message;
   } else if (state.rows) {
-    const allMatched = state.rows.length > 0 && state.rows.every(({ matches, actual }) => matches && actual !== undefined && actual !== null);
+    const allMatched = !state.advice && state.rows.length > 0 && state.rows.every(({ matches, actual }) => matches && actual !== undefined && actual !== null);
     badge(elements.reviewState, allMatched ? 'No change needed' : 'No correction proposed', allMatched ? 'good' : '');
-    elements.placeholder.textContent = allMatched
+    elements.placeholder.textContent = state.advice ?? (allMatched
       ? 'Every checked identity matched. There is no change to approve.'
-      : 'There is no supported correction for these results. Review the mismatches before changing anything.';
+      : 'There is no supported correction for these results. Review the mismatches before changing anything.');
   } else {
     badge(elements.reviewState, 'Awaiting checks');
     elements.placeholder.textContent = 'A proposed correction will appear here if a check finds a mismatch it can address.';
@@ -284,6 +357,7 @@ function renderEvaluation() {
 function clearEvaluation() {
   state.rows = null;
   state.defaultEnabled = null;
+  state.advice = null;
   state.proposal = null;
   state.outcome = null;
   state.receipt = null;
@@ -336,6 +410,7 @@ elements.form.addEventListener('submit', (event) => {
     renderContract();
     renderEvaluation();
     showStep(1);
+    byId('contract').focus();
     announce('Check the draft expectations for each identity, then run the checks.');
   });
 });
@@ -409,28 +484,35 @@ elements.loadChecks.addEventListener('click', () => {
   announce('Saved expectations loaded. Run fresh checks before reviewing any correction.');
 });
 
-elements.evaluate.addEventListener('click', () => {
-  void perform(elements.evaluate, 'Checking…', async () => {
+function evaluate(button) {
+  void perform(button, 'Checking…', async () => {
     clearEvaluation();
     renderEvaluation();
     showEvaluationMessage('Checking the configured flag for each identity…');
-    const { rows, proposal, defaultEnabled } = await request('/api/evaluate', {
+    const { rows, proposal, defaultEnabled, advice, receipt } = await request('/api/evaluate', {
       checks: state.checks.map(({ id, expected }) => ({ id, expected })),
     });
     state.rows = rows;
     state.defaultEnabled = defaultEnabled;
     state.proposal = proposal;
+    state.advice = advice ?? null;
+    state.receipt = receipt ?? null;
     renderEvaluation();
-    showStep(2, !proposal && rows.length > 0 && rows.every(({ matches }) => matches));
+    showStep(proposal || receipt ? 2 : 1, Boolean(receipt));
+    focusSection('evaluation-panel');
     if (proposal) {
-      byId('review-panel').focus({ preventScroll: true });
       announce('Review the exact proposed correction before approving it.');
     }
   }, (error) => {
-    showEvaluationMessage(`Could not complete the identity checks. ${error.message}`, 'bad');
+    state.advice = 'Run fresh checks after restoring the connection.';
+    renderEvaluation();
+    showEvaluationMessage('Could not complete the identity checks. ' + error.message, 'bad');
+    focusSection('evaluation-panel');
     announce('Identity checks failed.');
   });
-});
+}
+elements.evaluate.addEventListener('click', () => evaluate(elements.evaluate));
+elements.recheck.addEventListener('click', () => evaluate(elements.recheck));
 
 elements.approval.addEventListener('change', enableControls);
 elements.apply.addEventListener('click', () => {
@@ -445,6 +527,7 @@ elements.apply.addEventListener('click', () => {
     state.proposal = null;
     renderEvaluation();
     showStep(outcome === 'verified' ? 2 : 1, outcome === 'verified');
+    focusSection(outcome === 'verified' ? 'receipt-panel' : 'review-panel');
   }, (error) => {
     state.rows = null;
     state.defaultEnabled = null;
@@ -473,6 +556,7 @@ elements.copy.addEventListener('click', async () => {
     announce('Receipt copied.');
     setTimeout(() => { elements.copy.textContent = 'Copy receipt'; }, 1600);
   } catch {
+    byId('receipt-details').open = true;
     elements.receiptPreview.focus();
     const range = document.createRange();
     range.selectNodeContents(elements.receiptPreview);
@@ -483,18 +567,26 @@ elements.copy.addEventListener('click', async () => {
   }
 });
 
-elements.download.addEventListener('click', () => {
-  if (!state.receipt) return;
-  const asText = typeof state.receipt === 'string';
-  const data = new Blob([serializeReceipt(state.receipt)], { type: asText ? 'text/plain' : 'application/json' });
+function downloadJson(value, filename) {
+  const data = new Blob([JSON.stringify(value, null, 2) + '\n'], { type: 'application/json' });
   const url = URL.createObjectURL(data);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `release-contract-receipt.${asText ? 'txt' : 'json'}`;
+  link.download = filename;
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+elements.download.addEventListener('click', () => {
+  if (state.receipt) downloadJson(state.receipt, 'release-contract-receipt.json');
+});
+
+elements.exportChecks.addEventListener('click', () => {
+  const checks = state.checks.map(({ id, expected }) => ({ id, expected }));
+  downloadJson({ feature: state.config.feature, checks }, 'release-checks.json');
+  announce('Exported your expectations to release-checks.json.');
 });
 
 async function initialize() {
@@ -506,7 +598,7 @@ async function initialize() {
     elements.mode.querySelector('span').textContent = live ? 'Live Flagsmith' : 'Rehearsal';
     elements.environment.textContent = environment;
     elements.feature.textContent = feature;
-    elements.engine.textContent = model ? 'Model available' : 'Deterministic rules';
+    elements.engine.textContent = model ? 'Model configured' : 'Deterministic rules';
     elements.note.textContent = live
       ? 'Checks query Flagsmith. Approval can change the configured test flag.'
       : 'Uses local fixture data. No Flagsmith changes are made.';

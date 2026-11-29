@@ -1,0 +1,23 @@
+.evidence-page { max-width: 850px; padding-block: 32px 64px; }
+.evidence-page h1 { font: 400 clamp(2.6rem,6vw,4rem)/1.05 var(--display); margin: 20px 0 10px; }
+.evidence-page h2 { margin-top: 28px; font-size: 1.25rem; }
+.evidence-page .lede { color: var(--muted); max-width: 63ch; }
+.evidence-page .evidence-card { margin-block: 24px; padding: 0 18px 14px; }
+.evidence-page a, .receipt-panel summary { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.evidence-page th, .evidence-page td, .receipt-table th, .receipt-table td { padding-block: 10px; font-size: .875rem; }
+.evidence-page dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+.evidence-page dd { margin: 0; overflow-wrap: anywhere; }
+.evidence-page dt { color: var(--muted); }
+.evidence-page footer { display: flex; gap: 20px; flex-wrap: wrap; }
+.receipt-overview { padding: 0 16px; }
+.receipt-panel details { margin: 12px 16px; }
+.receipt-panel summary { cursor: pointer; width: fit-content; }
+.receipt-panel pre { margin-inline: 0; }
+.result-summary.warn { color: var(--warn); }
+#proposal-window { font-size: .82rem; color: var(--muted); margin: 8px 0; }
+#review-recheck { margin-top: 10px; }
+tbody tr[data-match="false"] { background: #40262d40; }
+@media (max-width: 480px) {
+  .evidence-page .evidence-card { padding-inline: 10px; }
+  .evidence-page th, .evidence-page td, .receipt-table th, .receipt-table td { font-size: .76rem; }
+}

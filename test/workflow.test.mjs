@@ -53,6 +53,7 @@ test('expired approval performs no update', async () => {
   let instant = 0;
   const workflow = makeWorkflow({ adapter: base, mode: 'rehearsal', now: () => instant });
   const { proposal } = await workflow.evaluate(personas);
+  assert.equal(proposal.expiresAt, '1970-01-01T00:05:00.000Z');
   instant += 300_000;
   assert.equal((await workflow.apply(proposal.id)).outcome, 'stale');
   assert.equal((await base.readOverride(customer)).enabled, true);
@@ -128,4 +129,95 @@ test('a changed environment default invalidates the reviewed repair', async () =
   assert.equal(result.outcome, 'stale');
   assert.equal(result.defaultEnabled, true);
   assert.equal((await adapter.readOverride(customer)).enabled, true);
+});
+
+test('complete read-only checks yield a timestamped receipt and require no management read', async () => {
+  const adapter = makeRehearsalAdapter();
+  adapter.readOverride = () => assert.fail('A clean evaluation should never consult management.');
+  const workflow = makeWorkflow({ adapter, mode: 'rehearsal', feature: 'checkout_v2', environment: 'QA', now: () => 0 });
+  const checks = personas.map(check => ({ ...check, expected: true }));
+  const result = await workflow.evaluate(checks);
+  assert.equal(result.proposal, null);
+  assert.deepEqual(result.receipt, {
+    id: result.id,
+    kind: 'evaluation',
+    checkedAt: '1970-01-01T00:00:00.000Z',
+    mode: 'rehearsal',
+    feature: 'checkout_v2',
+    environment: 'QA',
+    rows: result.rows,
+    defaultEnabled: false,
+  });
+  assert.ok(result.rows.every(row => row.matches));
+});
+
+test('an unavailable anonymous baseline blocks corrections and clean receipts', async () => {
+  const { workflow } = setup({ evaluateDefault: async () => { throw Error('Unavailable'); } });
+  for (const checks of [personas, personas.map(check => ({ ...check, expected: true }))]) {
+    const result = await workflow.evaluate(checks);
+    assert.equal(result.defaultEnabled, null);
+    assert.equal(result.proposal, null);
+    assert.equal(result.receipt, undefined);
+    assert.match(result.advice, /unidentified visitor/);
+  }
+});
+
+test('control-plane failure preserves SDK results and distinguishes absence from failed inspection', async () => {
+  const failure = setup({ readOverride: async () => { throw Error('Unavailable'); } });
+  const missing = setup({ readOverride: async () => null });
+  const failed = await failure.workflow.evaluate(personas);
+  assert.deepEqual(failed.rows.map(row => row.actual), [true, true, true]);
+  assert.equal(failed.proposal, null);
+  assert.match(failed.advice, /could not be inspected/);
+  assert.match((await missing.workflow.evaluate(personas)).advice, /no existing override/);
+});
+
+test('an incomplete read before approval consumes the proposal without changing the target', async () => {
+  let defaultAvailable = true;
+  const { workflow, adapter } = setup({ evaluateDefault: async () => defaultAvailable ? false : null });
+  const { proposal } = await workflow.evaluate(personas);
+  defaultAvailable = false;
+  const result = await workflow.apply(proposal.id);
+  assert.equal(result.outcome, 'unverified');
+  assert.match(result.message, /No write was sent/);
+  assert.equal(result.receipt, undefined);
+  assert.equal((await adapter.readOverride(customer)).enabled, true);
+  await assert.rejects(workflow.apply(proposal.id), { status: 409 });
+});
+
+test('default drift or a failed visitor read during the write prevents a verified receipt', async () => {
+  for (const postWriteDefault of [true, null]) {
+    const adapter = makeRehearsalAdapter();
+    let defaultEnabled = false;
+    const initialUpdate = adapter.updateOverride;
+    adapter.evaluateDefault = async () => defaultEnabled;
+    adapter.updateOverride = async (...args) => {
+      await initialUpdate(...args);
+      defaultEnabled = postWriteDefault;
+    };
+    const { workflow } = setup(adapter);
+    const { proposal } = await workflow.evaluate(personas);
+    const result = await workflow.apply(proposal.id);
+    assert.equal(result.outcome, 'unverified');
+    assert.equal(result.receipt, undefined);
+    assert.equal(result.defaultEnabled, postWriteDefault);
+    assert.deepEqual(result.rows.map(row => row.matches), [true, true, true]);
+  }
+});
+
+test('archived evidence and its source are available even without a connected provider', async t => {
+  const server = createApp({ adapter: {} });
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const report = await fetch(base + '/evidence');
+  assert.equal(report.status, 200);
+  const html = await report.text();
+  const source = await (await fetch(base + '/evidence/receipt.json')).json();
+  assert.equal(source.mode, 'live');
+  assert.ok(html.includes(source.checkedAt));
+  assert.ok(html.includes(source.change.label));
+  assert.match(html, /historical snapshot/);
+  assert.match(html, /href="\/evidence\/receipt.json"/);
 });

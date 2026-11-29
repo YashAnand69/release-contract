@@ -4,6 +4,10 @@ Release Contract checks who actually receives a feature flag before a team accep
 
 Built for [Toggle Wars Track 2 — AI Agents and Feature Flags](https://www.wemakedevs.org/hackathons/flagsmith). The example uses a checkout feature flag that two QA identities should receive and one customer test identity should not receive.
 
+![Live checkout test showing two matching QA identities and a regular customer unexpectedly receiving the new checkout](docs/live-workspace.webp)
+
+**In the recorded run**, the unidentified visitor received classic checkout while the customer account unexpectedly received the new version. The recording shows a scripted approval in a disposable sandbox, followed by fresh Flagsmith reads. Both QA identities kept the new checkout. The exported contract then passed a separate SDK-only check. [Before-and-after receipt](docs/live-verification.json) · [CI result](docs/demo-ci-result.json)
+
 ## Try the rehearsal
 
 Use Node.js 20.18 or newer. The app has no npm dependencies.
@@ -12,15 +16,29 @@ Use Node.js 20.18 or newer. The app has no npm dependencies.
 npm run rehearsal
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Rehearsal mode uses local fixture data. Start with this request:
+Open [the workspace](http://127.0.0.1:4173). To inspect a completed run first, open [the recorded live run](http://127.0.0.1:4173/evidence). It shows the original sandbox receipt, including the customer’s checkout before and after the correction. The page works with JavaScript disabled. Rehearsal mode uses local fixture data. Start with this request:
 
 > Give the new checkout to both QA testers. Leave the regular customer on classic checkout.
 
-Confirm the three expectations, then evaluate the audience. Save checks to reuse them in the same browser. A saved contract contains only expected outcomes. Each run fetches fresh results and needs a new approval for any correction. The rehearsal lets you practice the review and correction workflow without touching a Flagsmith account. A rehearsal result is simulated.
+Confirm the three expectations, then evaluate the audience. Save checks to reuse them in the same browser. A saved contract contains only expected outcomes. Each run fetches fresh results and needs a new approval for any correction. The rehearsal lets you practice the review and correction workflow without touching a Flagsmith account. The switchboard follows the observed On/Off value for each identity. Its indicator shows whether the result matches the brief, and the labels remain readable with motion disabled. A clean check also produces a downloadable read-only receipt. If a read fails, you can inspect the available observations and run fresh checks from the review panel. A rehearsal result is simulated.
 
 ```sh
 npm test
 ```
+
+## Recheck the same audience in CI
+
+Review the expectations in the workspace and choose **Export checks for CI**. The file contains the flag name and the expected value for each test identity. A teammate or a release job can run the same checks without opening the dashboard. With Node installed and the environment SDK key available, run:
+
+```sh
+npm run --silent check-rollout -- ./release-checks.json
+```
+
+The command prints JSON to stdout and exits with **0** for a match, **1** for a mismatch, and **2** when the result is incomplete or configuration is invalid. It evaluates three pre-seeded identities and reads the unidentified visitor's value. Only the named identities have expectations. No Management API credential or app server is required. The standard Flagsmith SDK endpoint may register a previously unseen identity, so pre-seed the synthetic identities before running this against staging.
+
+Try the [sample contract](examples/qa-checkout.json) locally with `npm run --silent check-rollout -- --rehearsal examples/qa-checkout.json`. The fixture starts with the customer incorrectly receiving the new checkout, so **exit 1 is the expected first result**. Review any live correction separately in the workspace.
+
+On the local sandbox, the command took a median **87 ms** over nine warm trials. Four equivalent official CLI reads took **65 ms** in sequence or **25 ms** in parallel. Release Contract bundles the expectations, comparison and release-job exit status in one command. Human time saved remains unmeasured. [Raw trials and method](docs/ci-check-timings.json)
 
 ## Start a disposable local Flagsmith
 

@@ -36,6 +36,7 @@ async function fixture(t, { edge = false } = {}) {
     }
 
     if (url.pathname === '/api/v1/identities/') {
+      if (url.searchParams.get('identifier') === control.unavailableIdentity) return json({}, 503);
       return json({ flags: [{ feature: { name: 'checkout_v2' }, enabled: url.searchParams.get('identifier') === 'guest' && state.enabled }] });
     }
     if (url.pathname === base) return json({ project: 4 });
@@ -82,6 +83,17 @@ test('evaluates SDK flags without transmitting the management key', async (t) =>
     assert.equal(headers['x-environment-key'], 'sandbox');
     assert.equal(headers.authorization, undefined);
   }
+});
+
+test('partial identity reads retain successful evaluations and mark missing observations unknown', async (t) => {
+  const { adapter, control } = await fixture(t);
+  control.unavailableIdentity = 'internal';
+  const ids = ['guest', 'internal'];
+  assert.deepEqual(await adapter.evaluate(ids, { includeReason: true, allowPartial: true }), {
+    guest: { enabled: true, reason: null },
+    internal: null,
+  });
+  await assert.rejects(adapter.evaluate(ids), /HTTP 503/);
 });
 
 test('updates only the enabled bit of a scoped existing Core override', async (t) => {

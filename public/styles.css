@@ -179,3 +179,47 @@ textarea, .approval { font-size: .875rem; }
 .observed-reason { display: block; color: var(--muted); font-size: .75rem; line-height: 1.3; margin-top: 3px; }
 .default-observation { margin: 12px 16px 0; padding: 8px 10px; border: 1px solid var(--subtle-border); border-radius: 6px; color: var(--muted); font-size: .875rem; }
 .saved-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+
+/* A machined switchboard holds the visual explanation and run metadata in a
+   single place. The working panels below keep their normal document flow. */
+.hero { grid-template-columns: minmax(0, 1.4fr) minmax(305px, 1fr); align-items: center; gap: clamp(22px, 5vw, 66px); padding-block: 32px 28px; }
+.hero h1 { font-size: clamp(48px, 5.5vw, 78px); }
+.hero-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 19px; }
+.workspace-link, .evidence-link { display: inline-flex; gap: 8px; align-items: center; min-height: 40px; font-size: .875rem; font-weight: 650; }
+.workspace-link { padding: 8px 12px; border-radius: 6px; color: #211a2c; background: #eee6ff; }
+.workspace-link:hover { background: #fff; }
+.evidence-link { color: var(--muted); text-decoration: underline; text-decoration-color: #71687f; text-underline-offset: 4px; }
+.evidence-link:hover { color: var(--text); }
+.instrument { overflow: hidden; border: 1px solid #47434e; border-radius: 10px; background: #201f27; }
+.switchboard { margin: 0; }
+.switchboard-title { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 16px 0; gap: 8px; }
+.switchboard-title strong { font: 600 13px/1.4 var(--sans); letter-spacing: -.01em; }
+.switchboard-title > span { font: 400 10px/1.4 var(--mono); color: #c0bbc8; text-align: right; }
+.model-frame { height: clamp(124px, 12vw, 165px); position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse 50% 75% at 50% 52%, #383540, transparent 100%); }
+.model-frame canvas, .model-fallback { position: absolute; inset: 0; width: 100%; height: 100%; }
+.model-fallback { display: flex; align-items: center; justify-content: center; gap: 12%; }
+.model-fallback i { width: 28px; height: 35px; border-radius: 4px; border: 2px solid #54535e; box-shadow: 0 0 0 4px #101016; background: linear-gradient(#a3a1ad, #c8c2d2); transform: skewY(-9deg); }
+.model-frame.is-rendered .model-fallback { display: none; }
+.meter-readings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; list-style: none; padding: 0 14px 10px; }
+.meter-readings li { text-align: center; display: grid; line-height: 1.35; gap: 2px; }
+.meter-readings li + li { border-left: 1px solid #ffffff19; }
+.meter-readings span { color: #e1dce7; font: 550 12px/1.35 var(--sans); }
+.meter-readings b { color: #b8b4c1; font: 400 10px/1.4 var(--mono); }
+.meter-readings [data-state=match] b { color: var(--green); }
+.meter-readings [data-state=mismatch] b { color: var(--red); }
+.meter-readings [data-state=unknown] b { color: var(--warn); }
+.instrument .run-info { background: #1b1a22; border: 0; border-top: 1px solid #3a3742; border-radius: 0; padding: 0 15px; }
+.instrument .run-info[open] { padding-bottom: 10px; }
+.instrument .run-info-head { display: list-item; cursor: pointer; padding-block: 9px; font: 550 12px/1.4 var(--sans); }
+.instrument .run-info-head::marker { color: #c1afdb; }
+.instrument .run-info dl { margin-top: 2px; }
+@media (max-width: 695px) {
+  .hero { grid-template-columns: 1fr; gap: 16px; padding: 24px 0 18px; }
+  .hero h1 { font-size: clamp(46px, 10.5vw, 72px); }
+  .hero-links { margin-top: 12px; }
+  .model-frame { height: 104px; }
+  .switchboard-title { padding-top: 8px; }
+}
+@media print {
+  .hero-links, .model-frame { display: none; }
+}

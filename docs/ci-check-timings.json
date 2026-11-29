@@ -1,0 +1,64 @@
+{
+  "measuredAt": "2026-11-29T04:00:58.341Z",
+  "flagsmith": "2.295.2",
+  "flagsmithCli": "2.0.0",
+  "scope": "Read-only local synthetic checkout. Each path reads one unnamed visitor and three pre-seeded identities. Values had to match on every run.",
+  "observed": [
+    false,
+    true,
+    true,
+    false
+  ],
+  "order": [
+    "unidentified visitor",
+    "rc-qa",
+    "rc-qa-backup",
+    "rc-customer"
+  ],
+  "methods": {
+    "sequential": "Four official CLI invocations issued in order",
+    "parallel": "The same four official CLI invocations issued concurrently",
+    "releaseContract": "One node scripts/check-rollout.mjs examples/qa-checkout.json invocation, including expectation comparison and JSON report"
+  },
+  "measurement": "Nine warm trials per path after one warm-up each, rotating order; wall time includes process startup. Official CLI uses its default evaluation mode. The app uses standard SDK reads. No approval, manual interpretation, model, CI runner or user time measured.",
+  "milliseconds": {
+    "sequential": [
+      65,
+      65,
+      65,
+      61,
+      71,
+      69,
+      62,
+      64,
+      68
+    ],
+    "parallel": [
+      72,
+      23,
+      22,
+      25,
+      25,
+      24,
+      23,
+      25,
+      25
+    ],
+    "releaseContract": [
+      87,
+      86,
+      86,
+      90,
+      90,
+      89,
+      86,
+      85,
+      88
+    ]
+  },
+  "medianMilliseconds": {
+    "sequential": 65,
+    "parallel": 25,
+    "releaseContract": 87
+  }
+}

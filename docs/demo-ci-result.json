@@ -1,0 +1,33 @@
+{
+  "mode": "live",
+  "status": "matched",
+  "feature": "checkout_v2",
+  "defaultEnabled": false,
+  "rows": [
+    {
+      "id": "rc-qa",
+      "label": "QA engineer",
+      "expected": true,
+      "actual": true,
+      "matches": true,
+      "reason": "TARGETING_MATCH; segment=identity_overrides"
+    },
+    {
+      "id": "rc-qa-backup",
+      "label": "Backup QA engineer",
+      "expected": true,
+      "actual": true,
+      "matches": true,
+      "reason": "TARGETING_MATCH; segment=identity_overrides"
+    },
+    {
+      "id": "rc-customer",
+      "label": "Regular customer",
+      "expected": false,
+      "actual": false,
+      "matches": true,
+      "reason": "TARGETING_MATCH; segment=identity_overrides"
+    }
+  ],
+  "checkedAt": "2026-11-29T04:02:54.395Z"
+}
